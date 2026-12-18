@@ -46,7 +46,7 @@ allowed to test?*
 | 5 | Duplicate-parameter auth bypass | Unauthenticated `GET` with repeated query parameters | Anything other than `401/403` |
 
 Checks 2, 4 and 5 need paths from your own site and are optional.
-Skipped checks are reported as `SKIP`, never as a pass.
+Skipped checks are reported as `Skip`, never as a pass.
 
 ---
 
@@ -77,25 +77,36 @@ See all options:
 python3 nextjs_safe_checker.py --help
 ```
 
+Output is lightly coloured in a terminal (cyan headings, green passes,
+yellow risks). Add `--no-color` for plain text, e.g. when saving to a file.
+
 ---
 
 ## 🖥️ Example output
 
 ```text
-Target: https://your-site.example.com
-Mode: detection only - no crafted files, no uploads, no flooding
+🛡  Next.js Safe Detection Checker
+   Target : https://your-site.example.com
+   Mode   : detection only — no crafted files, no uploads, no flooding
 
-[INFO] Homepage status: 200
-[INFO] Server header: nginx
-[INFO] X-Powered-By: Next.js
-[INFO] Next.js markers found on homepage. Confirm exact version manually (package.json/Wappalyzer).
-[PASS?] No Vercel headers seen - GHSA-4f2j credential disclosure likely not applicable as tested.
-[INFO] No fonts.googleapis.com reference in homepage HTML (build-time font issue still needs client confirmation).
-[RISK] Image optimizer ENABLED (same-origin /images/hero.webp -> 200 image/jpeg). If Next.js <=16.5.1, upgrade to 16.5.2; TIFF/PNG DoS needs upload-route + permission check.
-[PASS?] Remote image refused by optimizer (400) - arbitrary remote PNG route not open as tested.
-[PASS?] HEAD /api/v1/runs/123/events -> 405 Allow:GET - no hanging HEAD handling as tested.
-[PASS?] Duplicate params /api/auth/me?role=admin&role=user -> 401 - auth still enforced as tested.
-[PASS?] Duplicate params /api/auth/me?admin=true&admin=false -> 401 - auth still enforced as tested.
+Homepage
+  · Info  Homepage loaded fine (status 200)
+  · Info  Server: nginx
+  · Info  Powered by: Next.js
+  ✓ Pass  No Vercel headers — credential-disclosure advisory likely does not apply here.
+
+Image optimizer
+  ⚠ Risk  Image optimizer is ON (your image /images/hero.webp loaded as image/jpeg).
+  ✓ Pass  Remote images are refused (400) — outside PNG files cannot be loaded this way.
+
+Streaming & login protection
+  ✓ Pass  Streaming endpoint rejects HEAD safely (405, Allow: GET) — no hanging.
+  ✓ Pass  Repeated login parameters still blocked (401) for ?role=admin&role=user
+
+Summary
+   1 risk  ·  5 pass  ·  0 skipped
+   Next step: confirm the Next.js version. If it is 16.5.1 or older,
+              upgrade to 16.5.2 or later (15.x → 15.5.31).
 ```
 
 ---
@@ -104,10 +115,10 @@ Mode: detection only - no crafted files, no uploads, no flooding
 
 | Tag | Meaning |
 |-----|---------|
-| 🔴 `RISK` | A risky precondition is present. Confirm the exact Next.js version, then upgrade. |
-| 🟢 `PASS?` | Not exploitable **as tested** by that one safe check. Not a full guarantee. |
-| ⚪ `INFO` | Observation only — review manually. |
-| ⚪ `SKIP` | Check not run because no path was given. |
+| 🟡 `⚠ Risk` | A risky precondition is present. Confirm the exact Next.js version, then upgrade. |
+| 🟢 `✓ Pass` | Not exploitable **as tested** by that one safe check. Not a full guarantee. |
+| ⚪ `· Info` | Observation only — review manually. |
+| ⚪ `– Skip` | Check not run because no path was given. |
 
 ---
 
@@ -147,7 +158,7 @@ does that.
 
 - The exact Next.js version **cannot be proven remotely**. Confirm it from
   `package.json`, Wappalyzer, or the site owner.
-- `PASS?` means *not exploitable as tested*, not *proven safe*.
+- `✓ Pass` means *not exploitable as tested*, not *proven safe*.
 - Upload routes (whether TIFF/PNG uploads are accepted and served from the
   same origin) are **not** tested — check them manually, with permission.
 - Build-time issues (`distDir`, Turbopack fonts) need config/code review.
